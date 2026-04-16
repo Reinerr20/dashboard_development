@@ -21,9 +21,8 @@ class MapSection extends StatefulWidget {
 }
 
 class _MapSectionState extends State<MapSection> {
-  // final MapController _mapController = MapController();
   Vehicle? _selectedVehicle;
-  static final LatLng _headoffice = LatLng(-6.140869, 106.889175); 
+  static final LatLng _headOffice = LatLng(-6.140869, 106.889175);
 
   List<Marker> _buildMarkers() {
     return widget.vehicles.map((vehicle) {
@@ -37,6 +36,7 @@ class _MapSectionState extends State<MapSection> {
               _selectedVehicle = vehicle;
             });
             widget.onVehicleSelected(vehicle);
+            widget.mapController.move(vehicle.position, 15.0);
           },
           child: Container(
             decoration: BoxDecoration(
@@ -47,7 +47,7 @@ class _MapSectionState extends State<MapSection> {
                 width: 2,
               ),
             ),
-            child: Icon(
+            child: const Icon(
               Icons.airport_shuttle,
               color: Colors.white,
               size: 16,
@@ -62,20 +62,21 @@ class _MapSectionState extends State<MapSection> {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // Map
         SizedBox(
           width: double.infinity,
           height: double.infinity,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: FlutterMap(
-              mapController: MapController(),
+              mapController: widget.mapController,
               options: MapOptions(
-                center: _headoffice,
-                zoom: 12,
+                initialCenter: _headOffice,
+                initialZoom: 12,
                 minZoom: 5,
                 maxZoom: 18,
-                interactiveFlags: InteractiveFlag.all,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all,
+                ),
               ),
               children: [
                 TileLayer(
@@ -90,7 +91,6 @@ class _MapSectionState extends State<MapSection> {
           ),
         ),
 
-        // Vehicle List Overlay
         Positioned(
           left: 16,
           top: 16,
@@ -125,20 +125,22 @@ class _MapSectionState extends State<MapSection> {
                     itemBuilder: (context, index) {
                       final vehicle = widget.vehicles[index];
                       final isSelected = _selectedVehicle?.id == vehicle.id;
-                      
+
                       return InkWell(
                         onTap: () {
                           setState(() {
                             _selectedVehicle = vehicle;
                           });
                           widget.onVehicleSelected(vehicle);
-                          MapController().move(vehicle.position, 14);
+                          widget.mapController.move(vehicle.position, 14.0);
                         },
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: isSelected ? AppTheme.darkNavy : Colors.transparent,
-                            border: Border(
+                            color: isSelected
+                                ? AppTheme.darkNavy
+                                : Colors.transparent,
+                            border: const Border(
                               bottom: BorderSide(
                                 color: AppTheme.darkNavy,
                                 width: 1,
@@ -174,6 +176,14 @@ class _MapSectionState extends State<MapSection> {
                                         fontSize: 12,
                                       ),
                                     ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${vehicle.speed.toStringAsFixed(1)} km/h',
+                                      style: const TextStyle(
+                                        color: AppTheme.textSecondary,
+                                        fontSize: 11,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -189,7 +199,6 @@ class _MapSectionState extends State<MapSection> {
           ),
         ),
 
-        // Info Window for selected vehicle
         if (_selectedVehicle != null)
           Positioned(
             left: 232,
@@ -215,6 +224,10 @@ class _MapSectionState extends State<MapSection> {
                   _infoRow('Vehicle', _selectedVehicle!.type),
                   _infoRow('Driver', _selectedVehicle!.driverName),
                   _infoRow('Activity', _selectedVehicle!.activityTime),
+                  _infoRow(
+                    'Speed',
+                    '${_selectedVehicle!.speed.toStringAsFixed(1)} km/h',
+                  ),
                 ],
               ),
             ),

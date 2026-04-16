@@ -16,7 +16,7 @@ enum DashboardStatus {
 /// State class containing all dashboard data
 class DashboardState extends Equatable {
 
-  final Map<int, Map<String, dynamic>> driverAlerts; // Menyimpan data drowsiness per driver ID
+final Map<String, Map<String, dynamic>> vehicleAlerts;
   /// Current status of the dashboard
   final DashboardStatus status;
 
@@ -62,7 +62,7 @@ class DashboardState extends Equatable {
     this.highRiskAlerts = 0,
     this.alertLog = const [],
     this.errorMessage,
-    this.driverAlerts = const {},
+    this.vehicleAlerts = const {},
   });
 
   /// Initial state with default/empty data
@@ -154,7 +154,7 @@ class DashboardState extends Equatable {
     List<String>? alertLog,
     String? errorMessage,
     bool clearErrorMessage = false, 
-    Map<int, Map<String, dynamic>>? driverAlerts, // Perbaikan: Pakai ? dan hapus required
+    Map<String, Map<String, dynamic>>? vehicleAlerts,
   }) {
     return DashboardState(
       status: status ?? this.status,
@@ -171,7 +171,7 @@ class DashboardState extends Equatable {
       alertLog: alertLog ?? this.alertLog,
       errorMessage:
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
-      driverAlerts: driverAlerts ?? this.driverAlerts, // Perbaikan: Tambahkan ini
+      vehicleAlerts: vehicleAlerts ?? this.vehicleAlerts,
     );
   }
 
@@ -188,6 +188,6 @@ class DashboardState extends Equatable {
         highRiskAlerts,
         alertLog,
         errorMessage,
-        driverAlerts, // Perbaikan: Masukkan ke props agar UI sinkron
+        vehicleAlerts, // Perbaikan: Masukkan ke props agar UI sinkron
       ];
 }

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:http/http.dart' as http; // Tambahkan http
+import 'package:http/http.dart' as http;
 import '../../models/vehicle.dart';
 import '../../services/gps_socket_service.dart';
 import 'dashboard_event.dart';
@@ -12,10 +12,11 @@ import 'dashboard_state.dart';
 class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   final GpsSocketService _gpsSocketService = GpsSocketService();
   StreamSubscription? _gpsSubscription;
-  
-  // Tambahan untuk Drowsiness Polling
+
   Timer? _drowsinessTimer;
-  int? _lastDrowsinessId; 
+  int? _lastDrowsinessId;
+
+  static const String monitoredVehicleId = '1210';
 
   DashboardBloc() : super(DashboardState.initial()) {
     on<DashboardInitialized>(_onDashboardInitialized);
@@ -25,8 +26,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     on<GpsDataReceived>(_onGpsDataReceived);
     on<StreamImageReceived>(_onStreamImageReceived);
     on<DashboardDisposed>(_onDashboardDisposed);
-    
-    // Event baru untuk menangani hasil polling
     on<DrowsinessDataReceived>(_onDrowsinessDataReceived);
   }
 
@@ -35,19 +34,26 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     emit(state.copyWith(status: DashboardStatus.loading));
-    
-    // 1. Jalankan GPS WebSocket
-    _initRealtimeGps();
-    
-    // 2. Jalankan Polling Drowsiness (Misal setiap 10 detik)
-    // Asumsi: Token dan UserID didapat dari session/auth
-    _startDrowsinessPolling(userId: 1, token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImRyaXZlcl9wcm9fMDEiLCJmdWxsbmFtZSI6IlJlaW5lciBQcmFrb3NvIiwiZW1haWwiOiJyZWluZXJAZXhhbXBsZS5jb20iLCJjcmVhdGVkX2J5IjoiU1lTVEVNIiwiY3JlYXRlZF9kdCI6IjIwMjYtMDMtMzBUMTA6MTk6MzYuMDAwWiIsImFkZHJlc3MiOiJCZWthc2ssIEluZG9uZXNpYSIsImlhdCI6MTc3NDg0MDkwOSwiZXhwIjoxNzc0ODQ0NTA5fQ.XWOT48IaoQWCCaQjfzYBabv6QSjiRKLdd0E6QJoQot0");
-    // _startDrowsinessPolling(userId: event.userID, token: event.token);
 
+    // GPS realtime tetap jalan by vehicle
+    _initRealtimeGps();
+
+    // Temporary:
+    // polling user-based dimatikan dulu karena kita lagi pindah ke vehicle-centric.
+    // Nanti kalau backend sudah ada endpoint by vehicle, baru kita nyalakan lagi.
+    //
+    // _startDrowsinessPolling(
+    //   userId: 1,
+    //   token: 'YOUR_TOKEN_HERE',
+    // );
   }
 
-  /// --- LOGIKA DROWSINESS POLLING (HTTP) ---
-  void _startDrowsinessPolling({required int userId, required String token}) {
+  /// Temporary helper only.
+  /// Masih user-based, jadi untuk sekarang tidak dipakai dari init.
+  void _startDrowsinessPolling({
+    required int userId,
+    required String token,
+  }) {
     _drowsinessTimer?.cancel();
     _drowsinessTimer = Timer.periodic(const Duration(seconds: 10), (timer) async {
       try {
@@ -62,11 +68,13 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         if (response.statusCode == 200) {
           final decoded = json.decode(response.body);
           if (decoded['status'] == 'success' && decoded['data'] != null) {
-            add(DrowsinessDataReceived(decoded['data']));
+            add(DrowsinessDataReceived(
+              Map<String, dynamic>.from(decoded['data']),
+            ));
           }
         }
       } catch (e) {
-        debugPrint("❌ Drowsiness Polling Error: $e");
+        debugPrint('❌ Drowsiness Polling Error: $e');
       }
     });
   }
@@ -76,68 +84,54 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) {
     final data = event.data;
-    final int currentId = data['drowsiness_id'];
-    //final int userId = data['user_id']; // Ambil ID driver dari API
-    final int userId = 3034; // Hardcoded untuk testing, ganti dengan data sebenarnya nanti
+    final int currentId = data['drowsiness_id'] ?? 0;
+    final String vehicleId =
+        (data['vehicle_identification_number'] ?? monitoredVehicleId).toString();
 
-    debugPrint("📥 Drowsiness Data Received: $data");
-    debugPrint("📥 Current ID: $currentId, Last ID: $_lastDrowsinessId");
-    debugPrint("📥 User ID dari data: ${data['user_id']}");
-    debugPrint("📥 User ID yang digunakan: $userId");
+    debugPrint('📥 Drowsiness Data Received: $data');
+    debugPrint('📥 Current ID: $currentId, Last ID: $_lastDrowsinessId');
 
-    // 1. Cek apakah ini benar-benar data baru (ID lebih besar dari sebelumnya)
-    if (_lastDrowsinessId == null || currentId > _lastDrowsinessId!) {
-      _lastDrowsinessId = currentId;
-
-      // 2. Siapkan data alert baru
-      final newAlertData = {
-        'vehicle_id': data['vehicle_identification_number'],
-        'image': data['img_path'], // URL Foto dari Server
-        'type': data['status'],
-        'time': DateTime.parse(data['time']),
-      };
-
-      debugPrint("📥 New Alert Data: $newAlertData");
-      debugPrint("📥 User ID untuk alert: $userId");
-
-      // 3. Update MAP driverAlerts (Agar Card Budi & Fajar punya data terpisah)
-      final updatedDriverAlerts = Map<int, Map<String, dynamic>>.from(state.driverAlerts);
-      updatedDriverAlerts[userId] = newAlertData; // Masukkan alert ke slot Driver yang bersangkutan
-
-      debugPrint("📥 Updated DriverAlerts: $updatedDriverAlerts");
-      debugPrint("📥 Updated DriverAlerts type: ${updatedDriverAlerts.runtimeType}");
-      debugPrint("📥 Updated DriverAlerts keys: ${updatedDriverAlerts.keys.toList()}");
-      debugPrint("📥 Updated DriverAlerts[3034]: ${updatedDriverAlerts[3034]}");
-
-      // 4. Update Alert Log (History)
-      final newAlertLog = List<String>.from(state.alertLog);
-      newAlertLog.insert(0, "Alert: ${data['status']} - Unit ${data['vehicle_identification_number']}");
-
-      // 5. EMIT State Baru
-      debugPrint("📥 Emitting state dengan driverAlerts: $updatedDriverAlerts");
-      emit(state.copyWith(
-        currentAlert: newAlertData, // Alert paling terakhir secara global
-        driverAlerts: updatedDriverAlerts, // Data per-driver untuk monitoring cards
-        alertLog: newAlertLog.take(20).toList(),
-      ));
-      
-      debugPrint("🔔 New Drowsiness for User $userId: ID $currentId");
-      debugPrint("img_path: ${data['img_path']}");
-      debugPrint("📥 State emitted, driverAlerts: ${state.driverAlerts}");
-    } else {
-      debugPrint("📥 Data drowsiness bukan data baru, diabaikan");
+    if (_lastDrowsinessId != null && currentId <= _lastDrowsinessId!) {
+      debugPrint('📥 Data drowsiness bukan data baru, diabaikan');
+      return;
     }
+    _lastDrowsinessId = currentId;
+
+    final newAlertData = <String, dynamic>{
+      'vehicle_id': vehicleId,
+      'image': data['img_path'],
+      'type': data['status'],
+      'time': DateTime.tryParse((data['time'] ?? '').toString()) ?? DateTime.now(),
+    };
+
+    final updatedVehicleAlerts =
+        Map<String, Map<String, dynamic>>.from(state.vehicleAlerts);
+    updatedVehicleAlerts[vehicleId] = newAlertData;
+
+    final newAlertLog = List<String>.from(state.alertLog);
+    newAlertLog.insert(0, 'Alert: ${data['status']} - Unit $vehicleId');
+
+    debugPrint('📥 Updated vehicleAlerts: $updatedVehicleAlerts');
+    debugPrint('📥 Updated vehicleAlerts keys: ${updatedVehicleAlerts.keys.toList()}');
+
+    emit(state.copyWith(
+      currentAlert: newAlertData,
+      vehicleAlerts: updatedVehicleAlerts,
+      alertLog: newAlertLog.take(20).toList(),
+    ));
+
+    debugPrint('🔔 New Drowsiness for Vehicle $vehicleId: ID $currentId');
+    debugPrint('📥 State emitted, vehicleAlerts: ${state.vehicleAlerts}');
   }
 
-  /// --- LOGIKA GPS WEBSOCKET (EXISTING) ---
   void _initRealtimeGps() {
     _gpsSubscription = _gpsSocketService.connect(
-      vehicleId: '1210',
+      vehicleId: monitoredVehicleId,
       deviceType: 'DASHBOARD',
     ).listen(
       (message) => _handleIncomingWsData(message),
       onError: (err) {
-        debugPrint("WS Error: $err");
+        debugPrint('WS Error: $err');
         add(const DashboardDisposed());
       },
     );
@@ -146,8 +140,9 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   void _handleIncomingWsData(dynamic message) {
     try {
       Map<String, dynamic> data;
+
       if (message is String) {
-        data = json.decode(message);
+        data = json.decode(message) as Map<String, dynamic>;
       } else if (message is Map<String, dynamic>) {
         data = message;
       } else {
@@ -163,75 +158,107 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         add(GpsDataReceived(data));
       }
     } catch (e) {
-      debugPrint("❌ Error parsing WS data: $e");
+      debugPrint('❌ Error parsing WS data: $e');
     }
   }
 
-  void _onGpsDataReceived(GpsDataReceived event, Emitter<DashboardState> emit) {
+  void _onGpsDataReceived(
+    GpsDataReceived event,
+    Emitter<DashboardState> emit,
+  ) {
     final data = event.data;
-    final String vId = data['vehicle_id']?.toString() ?? data['id']?.toString() ?? '1210';
+    final String vId =
+        data['vehicle_id']?.toString() ?? data['id']?.toString() ?? monitoredVehicleId;
     final double lat = (data['gps_lat'] as num).toDouble();
     final double lng = (data['gps_lng'] as num).toDouble();
     final double speed = (data['gps_speed'] as num?)?.toDouble() ?? 0.0;
     final LatLng newPos = LatLng(lat, lng);
 
     final updatedVehicles = state.vehicles.map((vehicle) {
-      if (vehicle.id.toString() == vId.toString()) {
-        return vehicle.copyWith(position: LatLng(lat, lng), speed: speed);
+      if (vehicle.id.toString() == vId) {
+        return vehicle.copyWith(
+          position: newPos,
+          speed: speed,
+        );
       }
       return vehicle;
     }).toList();
 
-    // 2. DEFINISIKAN updatedSelected (Ini yang tadi hilang)
-    // Cek: Apakah mobil yang dapet GPS ini adalah mobil yang lagi dipilih user?
     Vehicle? updatedSelected = state.selectedVehicle;
-    if (state.selectedVehicle != null && state.selectedVehicle!.id.toString() == vId) {
-      // Jika iya, update objek selectedVehicle-nya dengan posisi baru
-      updatedSelected = state.selectedVehicle!.copyWith(position: newPos, speed: speed);
+    if (state.selectedVehicle != null &&
+        state.selectedVehicle!.id.toString() == vId) {
+      updatedSelected = state.selectedVehicle!.copyWith(
+        position: newPos,
+        speed: speed,
+      );
     }
 
     emit(state.copyWith(
-      vehicles: updatedVehicles, 
+      vehicles: updatedVehicles,
       selectedVehicle: updatedSelected,
       status: DashboardStatus.connected,
-      driverAlerts: state.driverAlerts, // Pastikan driverAlerts tetap terbawa
     ));
-    print("🚗 Update ID: $vId | Lat: $lat | Lng: $lng | Speed: $speed");
+
+    debugPrint('🚗 Update ID: $vId | Lat: $lat | Lng: $lng | Speed: $speed');
   }
 
-  void _onStreamImageReceived(StreamImageReceived event, Emitter<DashboardState> emit) {
+  void _onStreamImageReceived(
+    StreamImageReceived event,
+    Emitter<DashboardState> emit,
+  ) {
     final data = event.data;
-    // Format alert dari WebSocket
-    final newAlert = {
-      'vehicle_id': data['vehicle_id'],
-      'image': data['data']['image'], // Biasanya Base64 kalau dari WS
-      'type': data['data']['behavior_type'],
+    final String vehicleId =
+        (data['vehicle_id'] ?? monitoredVehicleId).toString();
+
+    final newAlert = <String, dynamic>{
+      'vehicle_id': vehicleId,
+      'image': data['data']?['image'],
+      'type': data['data']?['behavior_type'],
       'time': DateTime.now(),
     };
 
+    final updatedVehicleAlerts =
+        Map<String, Map<String, dynamic>>.from(state.vehicleAlerts);
+    updatedVehicleAlerts[vehicleId] = newAlert;
+
     final newAlertLog = List<String>.from(state.alertLog);
-    newAlertLog.insert(0, "WS Alert: ${data['data']['behavior_type']} - Unit ${data['vehicle_id']}");
+    newAlertLog.insert(
+      0,
+      'WS Alert: ${data['data']?['behavior_type']} - Unit $vehicleId',
+    );
 
     emit(state.copyWith(
       currentAlert: newAlert,
+      vehicleAlerts: updatedVehicleAlerts,
       alertLog: newAlertLog.take(20).toList(),
     ));
   }
 
-  // --- UI CONTROL EVENTS ---
-  void _onMenuItemSelected(MenuItemSelected event, Emitter<DashboardState> emit) {
+  void _onMenuItemSelected(
+    MenuItemSelected event,
+    Emitter<DashboardState> emit,
+  ) {
     emit(state.copyWith(selectedMenuIndex: event.index));
   }
 
-  void _onVehicleSelected(VehicleSelected event, Emitter<DashboardState> emit) {
+  void _onVehicleSelected(
+    VehicleSelected event,
+    Emitter<DashboardState> emit,
+  ) {
     emit(state.copyWith(selectedVehicle: event.vehicle));
   }
 
-  void _onAlertCleared(AlertCleared event, Emitter<DashboardState> emit) {
+  void _onAlertCleared(
+    AlertCleared event,
+    Emitter<DashboardState> emit,
+  ) {
     emit(state.copyWith(clearCurrentAlert: true));
   }
 
-  void _onDashboardDisposed(DashboardDisposed event, Emitter<DashboardState> emit) {
+  void _onDashboardDisposed(
+    DashboardDisposed event,
+    Emitter<DashboardState> emit,
+  ) {
     _cleanup();
     emit(state.copyWith(status: DashboardStatus.disconnected));
   }
@@ -244,13 +271,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
   void _cleanup() {
     _gpsSubscription?.cancel();
-    _drowsinessTimer?.cancel(); // Pastikan timer mati
+    _drowsinessTimer?.cancel();
     _gpsSocketService.disconnect();
   }
 }
-
-// Tambahkan class event ini di file dashboard_event.dart Anda
-// class DrowsinessDataReceived extends DashboardEvent {
-//   final Map<String, dynamic> data;
-//   const DrowsinessDataReceived(this.data);
-// }

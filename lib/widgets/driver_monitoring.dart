@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
 import '../models/driver_health.dart';
 import '../theme/app_theme.dart';
 
 class DriverMonitoring extends StatelessWidget {
   final List<DriverHealth> drivers;
-  final Map<int, Map<String, dynamic>> driverAlerts;
+  final Map<String, Map<String, dynamic>> vehicleAlerts;
 
   const DriverMonitoring({
     super.key,
     required this.drivers,
-    required this.driverAlerts,
+    required this.vehicleAlerts,
   });
+
+  static const String monitoredVehicleId = '1210';
 
   @override
   Widget build(BuildContext context) {
+    final alertData = vehicleAlerts[monitoredVehicleId];
+
     return Column(
       children: [
         // Driver Health Cards
@@ -35,7 +38,6 @@ class DriverMonitoring extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    // Driver Image
                     Container(
                       width: 80,
                       height: 120,
@@ -57,7 +59,6 @@ class DriverMonitoring extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            // Driver Name and Status
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -89,14 +90,13 @@ class DriverMonitoring extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            // Health Metrics
                             Row(
                               mainAxisAlignment: MainAxisAlignment.start,
                               children: [
                                 Container(
                                   width: 32,
                                   height: 32,
-                                  decoration: BoxDecoration(
+                                  decoration: const BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: AppTheme.darkNavy,
                                   ),
@@ -105,7 +105,7 @@ class DriverMonitoring extends StatelessWidget {
                                       driver.imageUrl,
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stackTrace) {
-                                        return Icon(
+                                        return const Icon(
                                           Icons.person,
                                           size: 12,
                                           color: AppTheme.textSecondary,
@@ -134,7 +134,6 @@ class DriverMonitoring extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            // Activity
                             Text(
                               driver.activity,
                               style: const TextStyle(
@@ -174,76 +173,35 @@ class DriverMonitoring extends StatelessWidget {
                   ),
                 ),
               ),
-              // Camera Feedswi
-              // Camera Feeds
-SizedBox(
-  height: 200,
-  child: ListView.builder(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    itemCount: drivers.length, // Berdasarkan jumlah driver di state
-    itemBuilder: (context, index) {
-      final driver = drivers[index];
-      
-      // Ambil angka dari ID Driver (misal 'D-101' jadi 101 atau '9' jadi 9)
-      final int driverIdInt = int.tryParse(driver.driverId.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-      debugPrint("Checking Driver: ${driver.name} with ID: $driverIdInt");
-      debugPrint("DriverAlerts keys: ${driverAlerts.keys.toList()}");
-      // Cari apakah ada alert untuk driver ini di Map driverAlerts
-      final alertData = driverAlerts[driverIdInt];
-      debugPrint("AlertData for driver $driverIdInt: $alertData");
+              SizedBox(
+                height: 200,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: drivers.length,
+                  itemBuilder: (context, index) {
+                    final driver = drivers[index];
 
-      return Padding(
-        padding: const EdgeInsets.only(right: 16),
-        child: _cameraFeed(
-          driver.name, 
-          alertData?['image'], // Gambar dari hasil polling drowsiness
-          alertData != null ? HealthStatus.warning : HealthStatus.normal, // Border jadi oranye jika ada alert
-          alertData?['type'], // Status type: drowsy, yawn, distraction
-        ),
-      );
-    },
-  ),
-),
-              // Drowsiness Chart
-              // Expanded(
-              //   child: Padding(
-              //     padding: const EdgeInsets.all(16),
-              //     child: LineChart(
-              //       LineChartData(
-              //         gridData: const FlGridData(show: false),
-              //         titlesData: const FlTitlesData(show: false),
-              //         borderData: FlBorderData(show: false),
-              //         minX: 0,
-              //         maxX: 11,
-              //         minY: 0,
-              //         maxY: 6,
-              //         lineBarsData: [
-              //           LineChartBarData(
-              //             spots: const [
-              //               FlSpot(0, 3),
-              //               FlSpot(2.6, 2),
-              //               FlSpot(4.9, 5),
-              //               FlSpot(6.8, 3.1),
-              //               FlSpot(8, 4),
-              //               FlSpot(9.5, 3),
-              //               FlSpot(11, 4),
-              //             ],
-              //             isCurved: true,
-              //             color: AppTheme.accentBlue,
-              //             barWidth: 2,
-              //             isStrokeCapRound: true,
-              //             dotData: const FlDotData(show: false),
-              //             belowBarData: BarAreaData(
-              //               show: true,
-              //               color: AppTheme.accentBlue.withOpacity(0.1),
-              //             ),
-              //           ),
-              //         ],
-              //       ),
-              //     ),
-              //   ),
-              // ),
+                    // Untuk sementara:
+                    // hanya card pertama yang jadi slot aktif dari vehicle 1210.
+                    final bool isActiveMonitoringSlot = index == 0;
+                    final Map<String, dynamic>? currentAlert =
+                        isActiveMonitoringSlot ? alertData : null;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: _cameraFeed(
+                        driver.name,
+                        currentAlert?['image'] as String?,
+                        currentAlert != null
+                            ? HealthStatus.warning
+                            : HealthStatus.normal,
+                        currentAlert?['type']?.toString(),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ],
           ),
         ),
@@ -272,12 +230,18 @@ SizedBox(
     );
   }
 
-  Widget _cameraFeed(String driverName, String? imageUrl, HealthStatus status, String? statusType) {
-    if (imageUrl != null) {
-      debugPrint("📸 Gambar terdeteksi untuk $driverName: $imageUrl");
+  Widget _cameraFeed(
+    String driverName,
+    String? imageUrl,
+    HealthStatus status,
+    String? statusType,
+  ) {
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      debugPrint('📸 Gambar terdeteksi untuk $driverName: $imageUrl');
     } else {
-      debugPrint("📸 Tidak ada gambar untuk $driverName");
+      debugPrint('📸 Tidak ada gambar untuk $driverName');
     }
+
     return Container(
       width: 160,
       decoration: BoxDecoration(
@@ -288,25 +252,22 @@ SizedBox(
                 image: NetworkImage(imageUrl),
                 fit: BoxFit.cover,
                 onError: (error, stackTrace) {
-                  debugPrint("❌ Failed to load image for $driverName: $error");
-                  debugPrint("❌ Image URL: $imageUrl");
+                  debugPrint('❌ Failed to load image for $driverName: $error');
+                  debugPrint('❌ Image URL: $imageUrl');
                 },
               )
             : null,
       ),
       child: Stack(
         children: [
-          if (imageUrl == null) 
-          const Center(
-            child: Icon(
-              Icons.videocam_off_outlined,
-              color: Colors.white10,
-              size: 32,
+          if (imageUrl == null || imageUrl.isEmpty)
+            const Center(
+              child: Icon(
+                Icons.videocam_off_outlined,
+                color: Colors.white10,
+                size: 32,
+              ),
             ),
-          ),
-
-          
-          // Placeholder for camera feed
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
@@ -316,7 +277,6 @@ SizedBox(
               ),
             ),
           ),
-          // Driver name overlay
           Positioned(
             left: 8,
             bottom: 8,
@@ -329,7 +289,6 @@ SizedBox(
               ),
             ),
           ),
-          // Status indicator
           Positioned(
             right: 8,
             top: 8,

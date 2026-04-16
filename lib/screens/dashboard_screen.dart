@@ -124,11 +124,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         // Gunakan identitas objek untuk pengecekan cepat
         buildWhen: (prev, curr) =>
             prev.driversHealth != curr.driversHealth ||
-            prev.driverAlerts != curr.driverAlerts,
+            prev.vehicleAlerts != curr.vehicleAlerts,
         builder: (context, state) {
           return DriverMonitoring(
             drivers: state.driversHealth,
-            driverAlerts: state.driverAlerts,
+            vehicleAlerts: state.vehicleAlerts,
           );
         },
       ),

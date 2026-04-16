@@ -14,10 +14,9 @@ class Vehicle {
   final String type;
   final String driverName;
   final String activityTime;
-  final LatLng position; // Using latlong2 LatLng
-  //LatLng position; // Using latlong2 LatLng - made mutable
+  final LatLng position;
   final VehicleStatus status;
-  double heading;
+  final double heading;
   final double speed;
 
   Vehicle({
@@ -32,7 +31,6 @@ class Vehicle {
     this.speed = 0.0,
   });
 
-  // Helper method to get status color
   Color getStatusColor() {
     switch (status) {
       case VehicleStatus.active:
@@ -44,7 +42,6 @@ class Vehicle {
     }
   }
 
-  // CopyWith method for immutable updates
   Vehicle copyWith({
     String? id,
     String? plateNumber,
@@ -53,7 +50,8 @@ class Vehicle {
     String? activityTime,
     LatLng? position,
     VehicleStatus? status,
-    double? heading, required double speed,
+    double? heading,
+    double? speed,
   }) {
     return Vehicle(
       id: id ?? this.id,
@@ -64,6 +62,7 @@ class Vehicle {
       position: position ?? this.position,
       status: status ?? this.status,
       heading: heading ?? this.heading,
+      speed: speed ?? this.speed,
     );
   }
 }

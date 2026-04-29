@@ -1,3 +1,4 @@
+import 'package:fleet_dashboard/screens/report.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'screens/dashboard_screen.dart';
@@ -20,7 +21,7 @@ class MyApp extends StatelessWidget {
         title: 'Fleet Management',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.darkTheme,
-        home: const DashboardScreen(),
+        home: const FleetDashboardApp(),
       ),
     );
   }

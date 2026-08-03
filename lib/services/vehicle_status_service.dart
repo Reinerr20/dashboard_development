@@ -8,6 +8,7 @@ import '../models/vehicle_status.dart';
 class VehicleStatusService {
   const VehicleStatusService({
     this.baseUrl = _defaultBaseUrl,
+    this.vehicleId = _defaultVehicleId,
     this.authToken = _defaultAuthToken,
     this.defaultHeaders = const <String, String>{},
     http.Client? client,
@@ -21,14 +22,24 @@ class VehicleStatusService {
     'API_AUTH_TOKEN',
     defaultValue: '',
   );
+  static const String _defaultVehicleId = String.fromEnvironment(
+    'VEHICLE_ID',
+    defaultValue: 'VIN-0001',
+  );
 
   final String baseUrl;
+  final String vehicleId;
   final String authToken;
   final Map<String, String> defaultHeaders;
   final http.Client? _client;
 
   Future<VehicleStatusData> getVehicleStatus() async {
-    final uri = Uri.parse('$baseUrl/vehicles/status');
+    final trimmedVehicleId = vehicleId.trim();
+    final uri = Uri.parse('$baseUrl/vehicles/status').replace(
+      queryParameters: trimmedVehicleId.isEmpty
+          ? null
+          : <String, String>{'vehicle_id': trimmedVehicleId},
+    );
     final client = _client ?? http.Client();
     final shouldCloseClient = _client == null;
 

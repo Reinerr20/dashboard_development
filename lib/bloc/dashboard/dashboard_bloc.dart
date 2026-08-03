@@ -16,6 +16,15 @@ import 'dashboard_event.dart';
 import 'dashboard_state.dart';
 
 class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
+  static const String _apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://203.100.57.59:3000/api/v1',
+  );
+  static const String _defaultVehicleId = String.fromEnvironment(
+    'VEHICLE_ID',
+    defaultValue: 'VIN-0001',
+  );
+
   final GpsSocketService _gpsSocketService = GpsSocketService();
   final DrowsinessReportService _drowsinessReportService =
       const DrowsinessReportService();
@@ -87,7 +96,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
         final response = await http.get(
           Uri.parse(
-            'http://localhost:3000/api/v1/drowsiness/latest/${Uri.encodeComponent(vin)}',
+            '$_apiBaseUrl/drowsiness/latest/${Uri.encodeComponent(vin)}',
           ),
           headers: {
             'Authorization': 'Bearer $token',
@@ -616,7 +625,8 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       }
     }
 
-    return null;
+    final fallback = _defaultVehicleId.trim();
+    return fallback.isEmpty ? null : fallback;
   }
 
   List<String> _eventVehicleIds({

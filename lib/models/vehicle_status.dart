@@ -113,17 +113,22 @@ class VehicleStatusItem {
   bool get hasCoordinates => latitude != null && longitude != null;
 
   factory VehicleStatusItem.fromJson(Map<String, dynamic> json) {
+    final location = _parseLocation(json['location']);
+    final vehicleId = _toString(json['vehicle_id']);
+    final vehicleIdentificationNumber =
+        _toString(json['vehicle_identification_number']).isNotEmpty
+        ? _toString(json['vehicle_identification_number'])
+        : (vehicleId.toUpperCase().startsWith('VIN-') ? vehicleId : '');
+
     return VehicleStatusItem(
-      vehicleId: _toString(json['vehicle_id']),
-      vehicleIdentificationNumber: _toString(
-        json['vehicle_identification_number'],
-      ),
+      vehicleId: vehicleId,
+      vehicleIdentificationNumber: vehicleIdentificationNumber,
       plateNumber: _toString(json['plate_number']),
       driverName: _toString(json['driver_name']),
       lastTelemetryTime: _parseDate(json['last_telemetry_time']),
       lastSeenMinutes: _toNullableInt(json['last_seen_minutes']),
-      latitude: _toDouble(json['latitude']),
-      longitude: _toDouble(json['longitude']),
+      latitude: _toDouble(json['latitude']) ?? location?.latitude,
+      longitude: _toDouble(json['longitude']) ?? location?.longitude,
       speed: _toDouble(json['speed']),
       deviceStatus: _toString(json['device_status']),
       movementStatus: _toString(json['movement_status']),
@@ -132,6 +137,20 @@ class VehicleStatusItem {
       statusReason: _toString(json['status_reason']),
     );
   }
+}
+
+({double longitude, double latitude})? _parseLocation(dynamic value) {
+  final raw = _toString(value);
+  if (raw.isEmpty) return null;
+
+  final parts = raw.split(',');
+  if (parts.length != 2) return null;
+
+  final longitude = _toDouble(parts[0]);
+  final latitude = _toDouble(parts[1]);
+  if (longitude == null || latitude == null) return null;
+
+  return (longitude: longitude, latitude: latitude);
 }
 
 int _toInt(dynamic value) {

@@ -59,7 +59,9 @@ String _readableLabel(String value) {
   return source
       .split(RegExp(r'[_\s]+'))
       .where((part) => part.isNotEmpty)
-      .map((part) => '${part[0].toUpperCase()}${part.substring(1).toLowerCase()}')
+      .map(
+        (part) => '${part[0].toUpperCase()}${part.substring(1).toLowerCase()}',
+      )
       .join(' ');
 }
 
@@ -73,7 +75,8 @@ class SafetyEventDetailPanel extends StatelessWidget {
 
   final DrowsinessEvent? event;
   final bool isUpdatingReview;
-  final Future<void> Function(SafetyReviewActionRequest request)? onReviewAction;
+  final Future<void> Function(SafetyReviewActionRequest request)?
+  onReviewAction;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +84,7 @@ class SafetyEventDetailPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: ReportStyles.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ReportStyles.border.withOpacity(0.65)),
+        border: Border.all(color: ReportStyles.border.withValues(alpha: 0.65)),
       ),
       child: event == null
           ? const _EmptyDetail()
@@ -123,7 +126,8 @@ class SafetyEventDetailPanel extends StatelessWidget {
                                   _EvidenceCard(event: event!),
                                   const SizedBox(height: 14),
                                   Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Expanded(
                                         child: _InfoCard(
@@ -196,7 +200,8 @@ class SafetyEventDetailPanel extends StatelessWidget {
                                       _MetaTile(
                                         icon: Icons.radar_rounded,
                                         label: 'Speed Source',
-                                        value: event!.speedSource
+                                        value:
+                                            event!.speedSource
                                                     ?.trim()
                                                     .isNotEmpty ==
                                                 true
@@ -321,7 +326,8 @@ class _ReviewActionsCard extends StatelessWidget {
 
   final DrowsinessEvent event;
   final bool isUpdatingReview;
-  final Future<void> Function(SafetyReviewActionRequest request)? onReviewAction;
+  final Future<void> Function(SafetyReviewActionRequest request)?
+  onReviewAction;
 
   @override
   Widget build(BuildContext context) {
@@ -334,19 +340,14 @@ class _ReviewActionsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF12264A),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: ReportStyles.blue.withOpacity(0.5),
-        ),
+        border: Border.all(color: ReportStyles.blue.withValues(alpha: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.rate_review_outlined,
-                color: ReportStyles.blue,
-              ),
+              const Icon(Icons.rate_review_outlined, color: ReportStyles.blue),
               const SizedBox(width: 12),
               const Expanded(
                 child: Column(
@@ -386,14 +387,14 @@ class _ReviewActionsCard extends StatelessWidget {
               FilledButton.icon(
                 onPressed: canRunActions
                     ? () => _promptForAction(
-                          context,
-                          status: 'confirmed',
-                          title: 'Confirm Event',
-                          message: 'Confirm this as a valid drowsiness event.',
-                          initialNote:
-                              'Valid drowsiness event from camera evidence',
-                          submitLabel: 'Confirm Event',
-                        )
+                        context,
+                        status: 'confirmed',
+                        title: 'Confirm Event',
+                        message: 'Confirm this as a valid drowsiness event.',
+                        initialNote:
+                            'Valid drowsiness event from camera evidence',
+                        submitLabel: 'Confirm Event',
+                      )
                     : null,
                 icon: const Icon(Icons.check_circle_outline_rounded),
                 label: const Text('Confirm Event'),
@@ -401,13 +402,13 @@ class _ReviewActionsCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: canRunActions
                     ? () => _promptForAction(
-                          context,
-                          status: 'false_alarm',
-                          title: 'Mark False Alarm',
-                          message: 'Record why this event is a false positive.',
-                          initialNote: 'False positive after evidence check',
-                          submitLabel: 'Mark False Alarm',
-                        )
+                        context,
+                        status: 'false_alarm',
+                        title: 'Mark False Alarm',
+                        message: 'Record why this event is a false positive.',
+                        initialNote: 'False positive after evidence check',
+                        submitLabel: 'Mark False Alarm',
+                      )
                     : null,
                 icon: const Icon(Icons.cancel_outlined),
                 label: const Text('Mark False Alarm'),
@@ -415,13 +416,13 @@ class _ReviewActionsCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: canRunActions
                     ? () => _promptForAction(
-                          context,
-                          status: 'follow_up_required',
-                          title: 'Follow-up Required',
-                          message: 'Add a note for supervisor follow-up.',
-                          initialNote: 'Needs supervisor follow-up',
-                          submitLabel: 'Save Follow-up Required',
-                        )
+                        context,
+                        status: 'follow_up_required',
+                        title: 'Follow-up Required',
+                        message: 'Add a note for supervisor follow-up.',
+                        initialNote: 'Needs supervisor follow-up',
+                        submitLabel: 'Save Follow-up Required',
+                      )
                     : null,
                 icon: const Icon(Icons.assignment_late_outlined),
                 label: const Text('Follow-up Required'),
@@ -429,14 +430,14 @@ class _ReviewActionsCard extends StatelessWidget {
               FilledButton.icon(
                 onPressed: canRunActions
                     ? () => _promptForAction(
-                          context,
-                          status: 'followed_up',
-                          title: 'Mark Followed Up',
-                          message: 'Add the outcome of the follow-up.',
-                          initialNote: 'Supervisor contacted driver',
-                          submitLabel: 'Mark Followed Up',
-                          isFollowUp: true,
-                        )
+                        context,
+                        status: 'followed_up',
+                        title: 'Mark Followed Up',
+                        message: 'Add the outcome of the follow-up.',
+                        initialNote: 'Supervisor contacted driver',
+                        submitLabel: 'Mark Followed Up',
+                        isFollowUp: true,
+                      )
                     : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: event.isFollowUpRequired
@@ -617,9 +618,9 @@ class _ReviewStatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withOpacity(0.4)),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
         _readableLabel(status),
@@ -665,10 +666,10 @@ class _EvidenceCard extends StatelessWidget {
               GestureDetector(
                 onTap: canPreview
                     ? () => _openPreviewDialog(
-                          context,
-                          imageUrl: imageUrl,
-                          previewBytes: previewBytes,
-                        )
+                        context,
+                        imageUrl: imageUrl,
+                        previewBytes: previewBytes,
+                      )
                     : null,
                 child: Stack(
                   children: [
@@ -682,7 +683,7 @@ class _EvidenceCard extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.45),
+                          color: Colors.black.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: Colors.white24),
                         ),
@@ -721,7 +722,7 @@ class _EvidenceCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: ReportStyles.red.withOpacity(0.92),
+                    color: ReportStyles.red.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -907,7 +908,9 @@ class _EvidenceCard extends StatelessWidget {
     }
 
     final uri = Uri.tryParse(value);
-    if (uri == null || !uri.hasScheme || !(uri.isScheme('http') || uri.isScheme('https'))) {
+    if (uri == null ||
+        !uri.hasScheme ||
+        !(uri.isScheme('http') || uri.isScheme('https'))) {
       return null;
     }
 
@@ -943,7 +946,7 @@ class _NetworkFallbackImageState extends State<_NetworkFallbackImage> {
         height: widget.height,
         width: double.infinity,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) {
+        errorBuilder: (_, _, _) {
           if (!_networkFailed) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) {
@@ -971,7 +974,7 @@ class _NetworkFallbackImageState extends State<_NetworkFallbackImage> {
                   value: progress.expectedTotalBytes == null
                       ? null
                       : progress.cumulativeBytesLoaded /
-                          progress.expectedTotalBytes!,
+                            progress.expectedTotalBytes!,
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -998,7 +1001,7 @@ class _NetworkFallbackImageState extends State<_NetworkFallbackImage> {
         height: widget.height,
         width: double.infinity,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => widget.placeholderBuilder(),
+        errorBuilder: (_, _, _) => widget.placeholderBuilder(),
       );
     }
 
@@ -1143,15 +1146,12 @@ class _SeverityPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.16),
+        color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w800,
-        ),
+        style: TextStyle(color: color, fontWeight: FontWeight.w800),
       ),
     );
   }

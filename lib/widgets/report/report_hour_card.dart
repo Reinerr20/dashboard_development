@@ -6,11 +6,7 @@ import '../../models/drowsiness_report.dart';
 import 'report_styles.dart';
 
 class ReportHourCard extends StatelessWidget {
-  const ReportHourCard({
-    super.key,
-    this.report,
-    required this.events,
-  });
+  const ReportHourCard({super.key, this.report, required this.events});
 
   final DrowsinessReport? report;
   final List<DrowsinessEvent> events;
@@ -18,30 +14,31 @@ class ReportHourCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ReportCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 26,
-                height: 26,
+                width: 24,
+                height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: ReportStyles.green.withOpacity(0.16),
+                  color: ReportStyles.green.withValues(alpha: 0.16),
                 ),
                 child: const Icon(
                   Icons.speed_rounded,
                   color: ReportStyles.green,
-                  size: 18,
+                  size: 16,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               const Text(
                 'Drowsy Events by Hour',
                 style: TextStyle(
                   color: ReportStyles.textPrimary,
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -52,7 +49,7 @@ class ReportHourCard extends StatelessWidget {
                     'Low',
                     style: TextStyle(
                       color: ReportStyles.textMuted,
-                      fontSize: 11,
+                      fontSize: 10,
                     ),
                   ),
                   SizedBox(width: 8),
@@ -66,23 +63,20 @@ class ReportHourCard extends StatelessWidget {
                     'High',
                     style: TextStyle(
                       color: ReportStyles.textMuted,
-                      fontSize: 11,
+                      fontSize: 10,
                     ),
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
           Expanded(
-            child: _HourHeatmap(
-              report: report,
-              events: events,
-            ),
+            child: _HourHeatmap(report: report, events: events),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           const Divider(height: 1, color: ReportStyles.border),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           const Row(
             children: [
               Icon(
@@ -93,10 +87,7 @@ class ReportHourCard extends StatelessWidget {
               SizedBox(width: 6),
               Text(
                 'All times shown in local time',
-                style: TextStyle(
-                  color: ReportStyles.textMuted,
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: ReportStyles.textMuted, fontSize: 11),
               ),
             ],
           ),
@@ -126,10 +117,7 @@ class _LegendCell extends StatelessWidget {
 }
 
 class _HourHeatmap extends StatelessWidget {
-  const _HourHeatmap({
-    this.report,
-    required this.events,
-  });
+  const _HourHeatmap({this.report, required this.events});
 
   final DrowsinessReport? report;
   final List<DrowsinessEvent> events;
@@ -181,8 +169,9 @@ class _HourHeatmap extends StatelessWidget {
 
                             return Expanded(
                               child: Container(
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 2),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: _cellColor(value),
                                   borderRadius: BorderRadius.circular(4),
@@ -227,10 +216,7 @@ class _HourHeatmap extends StatelessWidget {
         const SizedBox(height: 6),
         const Text(
           'Hour of Day',
-          style: TextStyle(
-            color: ReportStyles.textMuted,
-            fontSize: 11,
-          ),
+          style: TextStyle(color: ReportStyles.textMuted, fontSize: 11),
         ),
       ],
     );
@@ -245,8 +231,7 @@ class _HourHeatmap extends StatelessWidget {
 
     for (final event in events) {
       final weekdayIndex = event.time.weekday - 1;
-      if (weekdayIndex < 0 ||
-          weekdayIndex >= _DerivedHourHeatmap.days.length) {
+      if (weekdayIndex < 0 || weekdayIndex >= _DerivedHourHeatmap.days.length) {
         continue;
       }
 
@@ -285,19 +270,11 @@ class _HourHeatmap extends StatelessWidget {
 }
 
 class _DerivedHourHeatmap {
-  static const List<String> days = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-  ];
+  static const List<String> days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 }
 
 class _AggregateHourHeatmap extends StatelessWidget {
-  const _AggregateHourHeatmap({
-    required this.values,
-  });
+  const _AggregateHourHeatmap({required this.values});
 
   final List<double> values;
 
@@ -351,10 +328,7 @@ class _AggregateHourHeatmap extends StatelessWidget {
               const SizedBox(height: 14),
               const Text(
                 'Using aggregate report events_by_hour',
-                style: TextStyle(
-                  color: ReportStyles.textMuted,
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: ReportStyles.textMuted, fontSize: 11),
               ),
             ],
           ),
@@ -387,10 +361,7 @@ class _AggregateHourHeatmap extends StatelessWidget {
         const SizedBox(height: 6),
         const Text(
           'Hour of Day',
-          style: TextStyle(
-            color: ReportStyles.textMuted,
-            fontSize: 11,
-          ),
+          style: TextStyle(color: ReportStyles.textMuted, fontSize: 11),
         ),
       ],
     );

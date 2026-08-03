@@ -46,7 +46,7 @@ class SafetyWorkflowStepper extends StatelessWidget {
       decoration: BoxDecoration(
         color: ReportStyles.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ReportStyles.border.withOpacity(0.65)),
+        border: Border.all(color: ReportStyles.border.withValues(alpha: 0.65)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -58,41 +58,39 @@ class SafetyWorkflowStepper extends StatelessWidget {
               children: _steps
                   .asMap()
                   .entries
-                  .map((entry) => SizedBox(
-                        width: constraints.maxWidth > 540
-                            ? (constraints.maxWidth - 12) / 2
-                            : constraints.maxWidth,
-                        child: _WorkflowStepTile(
-                          index: entry.key + 1,
-                          step: entry.value,
-                        ),
-                      ))
+                  .map(
+                    (entry) => SizedBox(
+                      width: constraints.maxWidth > 540
+                          ? (constraints.maxWidth - 12) / 2
+                          : constraints.maxWidth,
+                      child: _WorkflowStepTile(
+                        index: entry.key + 1,
+                        step: entry.value,
+                      ),
+                    ),
+                  )
                   .toList(),
             );
           }
 
           return Row(
-            children: _steps
-                .asMap()
-                .entries
-                .expand((entry) sync* {
-                  yield Expanded(
-                    child: _WorkflowStepTile(
-                      index: entry.key + 1,
-                      step: entry.value,
-                    ),
-                  );
-                  if (entry.key != _steps.length - 1) {
-                    yield const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(
-                        Icons.arrow_forward_rounded,
-                        color: ReportStyles.textMuted,
-                      ),
-                    );
-                  }
-                })
-                .toList(),
+            children: _steps.asMap().entries.expand((entry) sync* {
+              yield Expanded(
+                child: _WorkflowStepTile(
+                  index: entry.key + 1,
+                  step: entry.value,
+                ),
+              );
+              if (entry.key != _steps.length - 1) {
+                yield const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(
+                    Icons.arrow_forward_rounded,
+                    color: ReportStyles.textMuted,
+                  ),
+                );
+              }
+            }).toList(),
           );
         },
       ),
@@ -101,10 +99,7 @@ class SafetyWorkflowStepper extends StatelessWidget {
 }
 
 class _WorkflowStepTile extends StatelessWidget {
-  const _WorkflowStepTile({
-    required this.index,
-    required this.step,
-  });
+  const _WorkflowStepTile({required this.index, required this.step});
 
   final int index;
   final _WorkflowStep step;
@@ -120,8 +115,8 @@ class _WorkflowStepTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: step.isActive
-              ? step.color.withOpacity(0.8)
-              : ReportStyles.border.withOpacity(0.7),
+              ? step.color.withValues(alpha: 0.8)
+              : ReportStyles.border.withValues(alpha: 0.7),
         ),
       ),
       child: Row(
@@ -130,7 +125,7 @@ class _WorkflowStepTile extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: step.color.withOpacity(0.18),
+              color: step.color.withValues(alpha: 0.18),
               shape: BoxShape.circle,
             ),
             child: Icon(step.icon, color: step.color, size: 20),

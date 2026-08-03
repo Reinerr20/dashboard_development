@@ -4,10 +4,7 @@ import 'package:intl/intl.dart';
 import '../../theme/app_theme.dart';
 
 class RecentEventsPreviewPanel extends StatelessWidget {
-  const RecentEventsPreviewPanel({
-    super.key,
-    required this.events,
-  });
+  const RecentEventsPreviewPanel({super.key, required this.events});
 
   final List<Map<String, dynamic>> events;
 
@@ -20,7 +17,7 @@ class RecentEventsPreviewPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.slateGrey,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,10 +43,7 @@ class RecentEventsPreviewPanel extends StatelessWidget {
                 ),
                 child: const Text(
                   'View all events',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                 ),
               ),
             ],
@@ -70,8 +64,8 @@ class RecentEventsPreviewPanel extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: visibleEvents.length,
-                    separatorBuilder: (_, __) => Divider(
-                      color: Colors.white.withOpacity(0.06),
+                    separatorBuilder: (_, _) => Divider(
+                      color: Colors.white.withValues(alpha: 0.06),
                       height: 8,
                     ),
                     itemBuilder: (context, index) =>
@@ -85,9 +79,7 @@ class RecentEventsPreviewPanel extends StatelessWidget {
 }
 
 class _PreviewRow extends StatelessWidget {
-  const _PreviewRow({
-    required this.event,
-  });
+  const _PreviewRow({required this.event});
 
   final Map<String, dynamic> event;
 
@@ -176,9 +168,8 @@ class _PreviewRow extends StatelessWidget {
     }
 
     final now = DateTime.now();
-    final isToday = time.year == now.year &&
-        time.month == now.month &&
-        time.day == now.day;
+    final isToday =
+        time.year == now.year && time.month == now.month && time.day == now.day;
 
     return isToday
         ? DateFormat('HH:mm').format(time)

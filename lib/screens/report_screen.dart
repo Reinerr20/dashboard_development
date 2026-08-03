@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-
 import '../theme/app_theme.dart';
-import '../widgets/header.dart';
 import '../widgets/report/report_content.dart';
 
 class ReportScreen extends StatelessWidget {
@@ -20,7 +18,7 @@ class ReportScreen extends StatelessWidget {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(24),
+                padding: EdgeInsets.fromLTRB(24, 16, 24, 20),
                 child: ReportContent(),
               ),
             ),
